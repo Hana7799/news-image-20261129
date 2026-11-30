@@ -25,12 +25,19 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DATA_FILE = HERE / "entry.png.b64"
 
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+MAX_BYTES = 1048576  # the bounty caps the image at 1 MiB
+
 
 def main() -> None:
     out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
     out_dir.mkdir(parents=True, exist_ok=True)
     encoded = DATA_FILE.read_text(encoding="ascii").strip()
     image_bytes = base64.b64decode(encoded, validate=True)
+    if not image_bytes.startswith(PNG_SIGNATURE):
+        raise SystemExit("entry.png.b64 does not decode to a PNG image")
+    if len(image_bytes) > MAX_BYTES:
+        raise SystemExit("decoded image exceeds the 1 MiB cap")
     out_path = out_dir / "entry.png"
     out_path.write_bytes(image_bytes)
     sys.stderr.write(
